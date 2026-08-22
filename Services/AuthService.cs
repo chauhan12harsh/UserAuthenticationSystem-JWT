@@ -63,7 +63,8 @@ namespace JWTAuthentication.Services
             var Claim = new List<Claim>
             {
                 new Claim(ClaimTypes.Name,user.Username),
-                new Claim(ClaimTypes.NameIdentifier,user.Id.ToString())
+                new Claim(ClaimTypes.NameIdentifier,user.Id.ToString()),
+                new Claim(ClaimTypes.Role,user.Role)
             };
 
             // configuration is injected in the constructor of the controller, so we can use it here to get the token key from appsettings.json

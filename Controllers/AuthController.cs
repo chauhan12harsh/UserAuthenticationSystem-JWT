@@ -1,6 +1,7 @@
 ﻿using JWTAuthentication.Entities;
 using JWTAuthentication.Entities.Models;
 using JWTAuthentication.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace JWTAuthentication.Controllers
@@ -32,6 +33,20 @@ namespace JWTAuthentication.Controllers
             }
 
             return Ok(token);
+        }
+
+        [Authorize(Roles = "Admin, User")] // This endpoint is accessible to users with either the "Admin" or "User" role        
+        [HttpGet("user")]
+        public IActionResult AuthenticatedOnlyEndPoint()
+        {
+            return Ok("user is authenticated");
+        }
+      
+        [Authorize(Roles = "Admin")]
+        [HttpGet("admin-only")]
+        public IActionResult AdminOnlyEndPoint()
+        {
+            return Ok("You are an admin");
         }
 
     }
