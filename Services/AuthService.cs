@@ -11,7 +11,7 @@ using System.Text;
 
 namespace JWTAuthentication.Services
 {
-    public class AuthService : IAuthSerives
+    public class AuthService : IAuthServices
     {
 
         private readonly UserDbContext context;
@@ -21,29 +21,6 @@ namespace JWTAuthentication.Services
 
             context = _context;
             configuration = _configuration;
-        }
-
-        public async Task<TokenResponseDto?> LoginAsync(UserDto request)
-        {
-            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
-
-            if (user == null)
-            {
-                return null;
-            }
-
-            if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
-            {
-                return null;
-            }
-
-            var response = new TokenResponseDto
-            {
-                AccessToken = CreateToken(user),
-                RefreshToken = await GenerateAndSaveRefressTokenAsync(user)
-            };
-
-            return response;
         }
 
         public async Task<User?> RegisterAsync(UserDto request)
@@ -65,6 +42,32 @@ namespace JWTAuthentication.Services
             await context.SaveChangesAsync();
 
             return user;
+        }
+
+        public async Task<TokenResponseDto?> LoginAsync(UserDto request)
+        {
+            var user = await context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
+
+            if (user == null)
+            {
+                return null;
+            }
+
+            if (new PasswordHasher<User>().VerifyHashedPassword(user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+            {
+                return null;
+            }
+
+            return await CreateTokenResponse(user);
+        }
+
+        private async Task<TokenResponseDto> CreateTokenResponse(User user)
+        {
+            return new TokenResponseDto
+            {
+                AccessToken = CreateToken(user),
+                RefreshToken = await GenerateAndSaveRefreshTokenAsync(user)
+            };
         }
 
         private string CreateToken(User user)
@@ -95,6 +98,15 @@ namespace JWTAuthentication.Services
             return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
         }
 
+        private async Task<string> GenerateAndSaveRefreshTokenAsync(User user)
+        {
+            var refreshToken = CreateRefreshToken();
+            user.RefreshToken = refreshToken;
+            user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
+            await context.SaveChangesAsync();
+            return refreshToken;
+        }
+
         private string CreateRefreshToken()
         {
             var randomNumber = new byte[32];
@@ -105,16 +117,26 @@ namespace JWTAuthentication.Services
             }
         }
 
-        private async Task<string> GenerateAndSaveRefressTokenAsync(User user)
+        public async Task<TokenResponseDto?> RefreshTokenAsync(RefreshTokenRequestDto request)
         {
+            var user = await ValidateRefreshTokenAsync(request.UserId, request.RefreshToken);
 
-            var refreshToken = CreateRefreshToken();
-            user.RefreshToken = refreshToken;
-            user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
-            await context.SaveChangesAsync();
-            return refreshToken;
-
-
+            if (user is null) { 
+                return null;
+            }
+            return await CreateTokenResponse(user);
         }
+
+        private async Task<User?> ValidateRefreshTokenAsync(Guid userId, string refreshToken)
+        {
+            var user = await context.Users.FindAsync(userId);
+            if (user is null || user.RefreshToken != refreshToken || user.RefreshTokenExpiryTime < DateTime.UtcNow)
+            {
+                return null;
+            }
+
+            return user;
+        }
+
     }
 }

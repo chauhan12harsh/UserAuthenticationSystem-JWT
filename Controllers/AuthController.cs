@@ -8,7 +8,7 @@ namespace JWTAuthentication.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class AuthController(IAuthSerives authService) : ControllerBase
+    public class AuthController(IAuthServices authService) : ControllerBase
     {
 
         [HttpPost("register")]
@@ -49,5 +49,16 @@ namespace JWTAuthentication.Controllers
             return Ok("You are an admin");
         }
 
+        [HttpPost("refresh-token")]
+        public async Task<ActionResult<TokenResponseDto>> RefreshToken(RefreshTokenRequestDto request)
+        {
+            var result = await authService.RefreshTokenAsync(request);
+            if (result is null || result.AccessToken is null || result.RefreshToken is null)
+            {
+                return Unauthorized("Invalid refresh token.");
+            }
+
+            return Ok(result);
+        }
     }
 }
