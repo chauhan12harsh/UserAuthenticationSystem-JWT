@@ -1,0 +1,15 @@
+@JWTAuthentication_HostAddress = https://localhost:7133
+
+GET {{JWTAuthentication_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
+
+POST {{JWTAuthentication_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  //UserDto
+}
+
+###
