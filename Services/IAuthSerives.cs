@@ -6,6 +6,6 @@ namespace JWTAuthentication.Services
     public interface IAuthSerives
     {
         Task<User?> RegisterAsync(UserDto request);
-        Task<string?> LoginAsync(UserDto request);
+        Task<TokenResponseDto?> LoginAsync(UserDto request);
     }
 }

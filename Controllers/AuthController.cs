@@ -24,15 +24,15 @@ namespace JWTAuthentication.Controllers
         }
 
         [HttpPost("login")]
-        public async Task<ActionResult<string>> Login(UserDto request)
+        public async Task<ActionResult<TokenResponseDto>> Login(UserDto request)
         {
-            var token = await authService.LoginAsync(request);
-            if (token == null)
+            var result = await authService.LoginAsync(request);
+            if (result == null)
             {
                 return BadRequest("Invalid credentials.");
             }
 
-            return Ok(token);
+            return Ok(result);
         }
 
         [Authorize(Roles = "Admin, User")] // This endpoint is accessible to users with either the "Admin" or "User" role        

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace JWTAuthentication.Services
@@ -15,17 +16,19 @@ namespace JWTAuthentication.Services
 
         private readonly UserDbContext context;
         private readonly IConfiguration configuration;
-        public AuthService(UserDbContext _context , IConfiguration _configuration) {
+        public AuthService(UserDbContext _context, IConfiguration _configuration)
+        {
 
             context = _context;
             configuration = _configuration;
         }
 
-        public async Task<string?> LoginAsync(UserDto request)
+        public async Task<TokenResponseDto?> LoginAsync(UserDto request)
         {
             var user = await context.Users.FirstOrDefaultAsync(u => u.Username == request.Username);
 
-            if (user == null) {
+            if (user == null)
+            {
                 return null;
             }
 
@@ -34,13 +37,20 @@ namespace JWTAuthentication.Services
                 return null;
             }
 
-            return CreateToken(user);
+            var response = new TokenResponseDto
+            {
+                AccessToken = CreateToken(user),
+                RefreshToken = await GenerateAndSaveRefressTokenAsync(user)
+            };
+
+            return response;
         }
 
         public async Task<User?> RegisterAsync(UserDto request)
         {
 
-            if (await context.Users.AnyAsync(u => u.Username == request.Username)) {
+            if (await context.Users.AnyAsync(u => u.Username == request.Username))
+            {
                 return null;
             }
 
@@ -83,6 +93,28 @@ namespace JWTAuthentication.Services
             );
 
             return new JwtSecurityTokenHandler().WriteToken(tokenDescriptor);
+        }
+
+        private string CreateRefreshToken()
+        {
+            var randomNumber = new byte[32];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(randomNumber);
+                return Convert.ToBase64String(randomNumber);
+            }
+        }
+
+        private async Task<string> GenerateAndSaveRefressTokenAsync(User user)
+        {
+
+            var refreshToken = CreateRefreshToken();
+            user.RefreshToken = refreshToken;
+            user.RefreshTokenExpiryTime = DateTime.Now.AddDays(7);
+            await context.SaveChangesAsync();
+            return refreshToken;
+
+
         }
     }
 }
